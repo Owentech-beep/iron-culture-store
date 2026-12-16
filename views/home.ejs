@@ -22,8 +22,6 @@
 
     <div class="home-hero-shade" data-hero-shade aria-hidden="true"></div>
 
-    <div class="home-hero-3d" data-hero-3d aria-hidden="true"></div>
-
     <div class="container">
       <div class="home-hero-content">
         <p class="eyebrow" data-hero-item>Iron Culture Gym · Ficksburg</p>
@@ -55,6 +53,9 @@
       </div>
     </div>
   </section>
+
+  <%# 3D tub layer: fixed so it travels with the scroll (public/js/hero-3d.js). %>
+  <div class="home-hero-3d" data-hero-3d aria-hidden="true"></div>
 
   <%- include("partials/home-slideshow", { homeSlides }) %>
 

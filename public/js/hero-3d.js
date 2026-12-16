@@ -1,15 +1,32 @@
-// Homepage hero: an Iron Culture tub in 3D, in front of the gym photo.
-// Wide desktop only (1200px and up, where the headline leaves room). Phones, reduced motion, Save-Data, low-core devices and
-// browsers without WebGL keep the photograph alone, and Three.js is never
-// downloaded for them. The tub turns slowly, turns further as the hero
-// scrolls away and leans a little toward a mouse pointer.
+// Homepage hero: an Iron Culture tub in 3D that travels with the scroll.
+//
+// It sits in a fixed layer beside the hero headline. As the visitor scrolls
+// it stays on screen, the lid unscrews and lifts away, a puff of powder
+// rises, then the tub shrinks and fades out before the products arrive.
+// Every step is tied to scroll position, so scrolling back plays it in
+// reverse.
+//
+// Wide desktop only (1200px and up, where the headline leaves room).
+// Phones, reduced motion, Save-Data, low-core devices and browsers without
+// WebGL keep the photograph alone, and Three.js is never downloaded.
 
 const mount = document.querySelector("[data-hero-3d]");
-const hero = mount?.closest("[data-hero]");
+const hero = document.querySelector("[data-hero]");
 
 const wide = window.matchMedia("(min-width: 1200px)");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+
+// Camera distance: the tub fills about half the hero's height.
+const DISTANCE = 10.5;
+
+// Scroll timeline, as a share of the scroll distance (see readScroll).
+const OPEN_FROM = 0.22;
+const OPEN_TO = 0.55;
+const DUST_FROM = 0.4;
+const DUST_TO = 0.85;
+const LEAVE_FROM = 0.62;
+const LEAVE_TO = 1;
 
 function canRender() {
   if (!mount || !hero || !wide.matches || reducedMotion.matches) return false;
@@ -27,8 +44,11 @@ function canRender() {
 if (canRender()) {
   start().catch((error) => {
     mount.remove();
+    hero?.classList.remove("has-3d");
     console.warn("Hero 3D skipped.", error);
   });
+} else {
+  mount?.remove();
 }
 
 async function start() {
@@ -65,32 +85,19 @@ async function start() {
   scene.add(key, rim, fill);
 
   const tub = buildTub(THREE, renderer, logo);
+  const dust = buildDust(THREE);
   const rig = new THREE.Group();
-  rig.add(tub);
-  scene.add(rig, contactShadow(THREE));
+  rig.add(tub.holder, dust.points);
+  const shadow = contactShadow(THREE);
+  scene.add(rig, shadow);
 
-  // Loop state first: the observers below can ask for a frame immediately.
-  let visible = true;
+  // ---------- Loop state (declared first: observers ask for frames) ----------
+
   let running = false;
   let last = 0;
+  let gone = false;
+  let enabled = true;
   const born = performance.now();
-
-  // ---------- Sizing ----------
-
-  function resize() {
-    const { width, height } = mount.getBoundingClientRect();
-    if (!width || !height) return;
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    // Keep the whole tub in frame in a narrow column.
-    camera.position.z = camera.aspect < 0.62 ? DISTANCE * (0.62 / camera.aspect) : DISTANCE;
-    camera.updateProjectionMatrix();
-    requestFrame();
-  }
-
-  new ResizeObserver(resize).observe(mount);
-
-  // ---------- State ----------
 
   const state = {
     scroll: 0,
@@ -102,9 +109,48 @@ async function start() {
     spin: 0,
   };
 
+  // ---------- Placement ----------
+  // The layer starts lined up with the hero, rises with the page until it
+  // meets the sticky header, then holds there: the tub travels with the
+  // visitor, centred in the space below the header.
+
+  const header = document.querySelector(".site-header");
+  let heroTop = 0;
+  let headerHeight = 0;
+
+  function place() {
+    heroTop = hero.getBoundingClientRect().top + window.scrollY;
+    headerHeight = header?.offsetHeight ?? 0;
+    const height = Math.min(hero.offsetHeight, window.innerHeight - headerHeight);
+    mount.style.setProperty("--tub-height", `${height}px`);
+    follow();
+  }
+
+  function follow() {
+    const top = Math.max(heroTop - window.scrollY, headerHeight);
+    mount.style.transform = `translate3d(0, ${top}px, 0)`;
+  }
+
+  function resize() {
+    place();
+    const { width, height } = mount.getBoundingClientRect();
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    // Keep the whole tub in frame in a narrow column.
+    camera.position.z = camera.aspect < 0.62 ? DISTANCE * (0.62 / camera.aspect) : DISTANCE;
+    camera.updateProjectionMatrix();
+    requestFrame();
+  }
+
+  new ResizeObserver(resize).observe(hero);
+  window.addEventListener("resize", resize);
+
+  // The whole sequence plays out over a little more than the hero's height.
   function readScroll() {
-    const rect = hero.getBoundingClientRect();
-    state.scrollTarget = clamp(-rect.top / Math.max(rect.height, 1), 0, 1);
+    const distance = Math.max(hero.offsetHeight * 1.05, 1);
+    state.scrollTarget = clamp(window.scrollY / distance, 0, 1);
+    follow();
     requestFrame();
   }
 
@@ -112,32 +158,24 @@ async function start() {
   readScroll();
 
   if (finePointer.matches) {
-    hero.addEventListener("pointermove", (event) => {
-      const rect = hero.getBoundingClientRect();
-      state.tiltYTarget = ((event.clientX - rect.left) / rect.width - 0.5) * 0.35;
-      state.tiltXTarget = ((event.clientY - rect.top) / rect.height - 0.5) * 0.16;
+    window.addEventListener("pointermove", (event) => {
+      state.tiltYTarget = (event.clientX / window.innerWidth - 0.5) * 0.35;
+      state.tiltXTarget = (event.clientY / window.innerHeight - 0.5) * 0.16;
       requestFrame();
-    });
+    }, { passive: true });
 
-    hero.addEventListener("pointerleave", () => {
+    document.documentElement.addEventListener("pointerleave", () => {
       state.tiltXTarget = 0;
       state.tiltYTarget = 0;
     });
   }
-
-  // ---------- Loop: runs only while the hero is on screen ----------
-
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    requestFrame();
-  }).observe(hero);
 
   document.addEventListener("visibilitychange", requestFrame);
 
   // Turn off cleanly if the viewport narrows or the user asks for less motion.
   const stop = () => {
     if (wide.matches && !reducedMotion.matches) return;
-    visible = false;
+    enabled = false;
     mount.classList.remove("is-ready");
     hero.classList.remove("has-3d");
   };
@@ -146,20 +184,20 @@ async function start() {
 
   renderer.domElement.addEventListener("webglcontextlost", (event) => {
     event.preventDefault();
-    visible = false;
+    enabled = false;
     mount.remove();
     hero.classList.remove("has-3d");
   });
 
   function requestFrame() {
-    if (running || !visible || document.hidden) return;
+    if (running || !enabled || document.hidden) return;
     running = true;
     last = performance.now();
     requestAnimationFrame(frame);
   }
 
   function frame(now) {
-    if (!visible || document.hidden) {
+    if (!enabled || document.hidden) {
       running = false;
       return;
     }
@@ -167,25 +205,58 @@ async function start() {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
 
-    // Entrance: rises, grows and turns into place over ~1.6s.
-    const intro = easeOutExpo(clamp((now - born - 250) / 1600, 0, 1));
-
+    const follow = 1 - Math.exp(-dt * 8);
     const ease = 1 - Math.exp(-dt * 6);
-    state.scroll += (state.scrollTarget - state.scroll) * ease;
+    state.scroll += (state.scrollTarget - state.scroll) * follow;
     state.tiltX += (state.tiltXTarget - state.tiltX) * ease;
     state.tiltY += (state.tiltYTarget - state.tiltY) * ease;
-    state.spin += dt * 0.22;
 
+    const p = state.scroll;
+    const intro = easeOutExpo(clamp((now - born - 250) / 1600, 0, 1));
+    const open = smoothstep(OPEN_FROM, OPEN_TO, p);
+    const puff = clamp((p - DUST_FROM) / (DUST_TO - DUST_FROM), 0, 1);
+    const leave = smoothstep(LEAVE_FROM, LEAVE_TO, p);
+
+    // Fully gone: hide the layer and sleep until the visitor scrolls back.
+    if (leave >= 0.999 && state.scrollTarget >= 1) {
+      if (!gone) {
+        gone = true;
+        mount.style.setProperty("--tub-fade", "0");
+      }
+      running = false;
+      return;
+    }
+    gone = false;
+
+    // The idle turn slows to a stop while the lid comes off, so the opening
+    // reads clearly; scroll adds its own turn throughout.
+    state.spin += dt * 0.22 * (1 - open * 0.85);
     const t = (now - born) / 1000;
 
     rig.rotation.y =
-      -0.2 + state.spin + state.scroll * Math.PI * 1.1 + state.tiltY +
-      (1 - intro) * -1.2;
-    rig.rotation.x = 0.05 + state.tiltX + state.scroll * 0.22;
-    rig.rotation.z = -0.06 + state.scroll * -0.08;
-    // Sinks a little as the hero leaves, like the photograph behind it.
-    rig.position.y = Math.sin(t * 1.1) * 0.05 + (1 - intro) * -0.6 - state.scroll * 0.45;
-    rig.scale.setScalar(0.84 + intro * 0.16);
+      -0.2 + state.spin + p * Math.PI * 0.9 + state.tiltY + (1 - intro) * -1.2;
+    // Tip the open top toward the viewer to show what's inside.
+    rig.rotation.x = 0.05 + state.tiltX + open * 0.42 - leave * 0.2;
+    rig.rotation.z = -0.06 + open * -0.05;
+    rig.position.y =
+      Math.sin(t * 1.1) * 0.05 * (1 - open) +
+      (1 - intro) * -0.6 -
+      open * 0.3 +
+      leave * 2.4;
+    rig.scale.setScalar((0.84 + intro * 0.16) * (1 - leave * 0.85));
+
+    // Lid: unscrews (turns), lifts, then swings off to the upper right.
+    const lift = smoothstep(0, 0.6, open);
+    const swing = smoothstep(0.45, 1, open);
+    tub.lid.rotation.y = -lift * Math.PI * 1.25;
+    tub.lid.position.y = tub.lidRest + lift * 0.45 + swing * 0.2;
+    tub.lid.position.x = swing * -1.35;
+    tub.lid.rotation.z = swing * -0.7;
+
+    dust.update(puff, open);
+
+    shadow.material.opacity = (1 - leave) * (1 - open * 0.3);
+    mount.style.setProperty("--tub-fade", String(1 - smoothstep(0, 0.7, leave)));
 
     renderer.render(scene, camera);
 
@@ -207,6 +278,13 @@ function buildTub(THREE, renderer, logo) {
   const group = new THREE.Group();
   const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
 
+  const plastic = new THREE.MeshPhysicalMaterial({
+    color: 0x0a0a0a,
+    roughness: 0.32,
+    clearcoat: 0.7,
+    clearcoatRoughness: 0.25,
+  });
+
   // Body: one lathe profile with a rounded heel and a short neck under the lid.
   const bodyProfile = [new THREE.Vector2(0, -1.25)];
   arc(bodyProfile, THREE, 0.9, -1.15, 0.1, -Math.PI / 2, 0, 8);
@@ -214,24 +292,38 @@ function buildTub(THREE, renderer, logo) {
     new THREE.Vector2(1.0, 0.98),
     new THREE.Vector2(0.985, 1.03),
     new THREE.Vector2(0.95, 1.06),
+    new THREE.Vector2(0.92, 1.07),
   );
+  group.add(new THREE.Mesh(new THREE.LatheGeometry(bodyProfile, 96), plastic));
 
-  const body = new THREE.Mesh(
-    new THREE.LatheGeometry(bodyProfile, 96),
-    new THREE.MeshPhysicalMaterial({
-      color: 0x0a0a0a,
-      roughness: 0.32,
-      clearcoat: 0.7,
-      clearcoatRoughness: 0.25,
-    }),
+  // Inside, seen once the lid is off: the inner wall, a rolled rim and a
+  // level of vanilla powder a little below the neck.
+  const innerWall = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.92, 0.92, 0.32, 96, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.6, side: THREE.BackSide }),
   );
-  group.add(body);
+  innerWall.position.y = 0.91;
+  group.add(innerWall);
+
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.935, 0.018, 12, 96), plastic);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 1.07;
+  group.add(rim);
+
+  const powderTexture = new THREE.CanvasTexture(drawPowder());
+  powderTexture.colorSpace = THREE.SRGBColorSpace;
+  const powder = new THREE.Mesh(
+    new THREE.CircleGeometry(0.92, 72),
+    new THREE.MeshStandardMaterial({ map: powderTexture, roughness: 1 }),
+  );
+  powder.rotation.x = -Math.PI / 2;
+  powder.position.y = 0.78;
+  group.add(powder);
 
   // Label: a printed wrap that sits a hair proud of the body.
   const labelTexture = new THREE.CanvasTexture(drawLabel(logo));
   labelTexture.colorSpace = THREE.SRGBColorSpace;
   labelTexture.anisotropy = anisotropy;
-  labelTexture.wrapS = THREE.RepeatWrapping;
 
   const label = new THREE.Mesh(
     new THREE.CylinderGeometry(1.004, 1.004, 1.82, 160, 1, true),
@@ -245,13 +337,18 @@ function buildTub(THREE, renderer, logo) {
   label.position.y = -0.1;
   group.add(label);
 
-  // Lid: brand red, with a ribbed grip band, a rounded top edge and a
-  // shallow recessed panel carrying the helmet.
+  // Lid: brand red, ribbed grip band, rounded top edge, recessed panel
+  // with the helmet. Built around its own centre so it can turn and tip.
+  const lidRest = 1.25;
+  const lid = new THREE.Group();
+  lid.position.y = lidRest;
+
   const lidMaterial = new THREE.MeshPhysicalMaterial({
     color: 0xc40c0c,
     roughness: 0.38,
     clearcoat: 0.5,
     clearcoatRoughness: 0.35,
+    side: THREE.DoubleSide,
   });
 
   const lidProfile = [
@@ -265,7 +362,9 @@ function buildTub(THREE, renderer, logo) {
     new THREE.Vector2(0.88, 1.466),
     new THREE.Vector2(0, 1.466),
   );
-  group.add(new THREE.Mesh(new THREE.LatheGeometry(lidProfile, 128), lidMaterial));
+  const lidShell = new THREE.Mesh(new THREE.LatheGeometry(lidProfile, 128), lidMaterial);
+  lidShell.position.y = -lidRest;
+  lid.add(lidShell);
 
   const ribs = new THREE.CylinderGeometry(1.046, 1.046, 0.33, 288, 1, true);
   const position = ribs.attributes.position;
@@ -278,8 +377,8 @@ function buildTub(THREE, renderer, logo) {
   }
   ribs.computeVertexNormals();
   const grip = new THREE.Mesh(ribs, lidMaterial);
-  grip.position.y = 1.235;
-  group.add(grip);
+  grip.position.y = 1.235 - lidRest;
+  lid.add(grip);
 
   const helmetTexture = new THREE.CanvasTexture(drawHelmet(logo));
   helmetTexture.colorSpace = THREE.SRGBColorSpace;
@@ -295,14 +394,76 @@ function buildTub(THREE, renderer, logo) {
     }),
   );
   helmet.rotation.x = -Math.PI / 2;
-  helmet.position.y = 1.468;
-  group.add(helmet);
+  helmet.position.y = 1.468 - lidRest;
+  lid.add(helmet);
+
+  group.add(lid);
 
   // Face the printed front toward the camera.
   group.rotation.y = Math.PI;
   const holder = new THREE.Group();
   holder.add(group);
-  return holder;
+  return { holder, lid, lidRest };
+}
+
+// A puff of powder from the open tub. Positions come from the scroll
+// position, not the clock, so the puff rewinds when the visitor scrolls up.
+function buildDust(THREE) {
+  const count = 140;
+  const seeds = new Float32Array(count * 4);
+  for (let index = 0; index < count; index += 1) {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = Math.sqrt(Math.random()) * 0.8;
+    seeds[index * 4] = Math.cos(angle) * radius;
+    seeds[index * 4 + 1] = Math.sin(angle) * radius;
+    seeds[index * 4 + 2] = 0.6 + Math.random() * 1.4; // rise speed
+    seeds[index * 4 + 3] = Math.random(); // start delay
+  }
+
+  const positions = new Float32Array(count * 3);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+
+  const sprite = document.createElement("canvas");
+  sprite.width = 64;
+  sprite.height = 64;
+  const ctx = sprite.getContext("2d");
+  const glow = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  glow.addColorStop(0, "rgba(255,248,235,1)");
+  glow.addColorStop(0.4, "rgba(255,248,235,0.5)");
+  glow.addColorStop(1, "rgba(255,248,235,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 64, 64);
+
+  const material = new THREE.PointsMaterial({
+    size: 0.16,
+    map: new THREE.CanvasTexture(sprite),
+    transparent: true,
+    depthWrite: false,
+    opacity: 0,
+    color: 0xf2ead8,
+  });
+
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+
+  function update(puff, open) {
+    material.opacity = Math.sin(puff * Math.PI) * 0.75 * open;
+    points.visible = material.opacity > 0.01;
+    if (!points.visible) return;
+
+    for (let index = 0; index < count; index += 1) {
+      const delay = seeds[index * 4 + 3] * 0.35;
+      const local = clamp((puff - delay) / (1 - delay), 0, 1);
+      const spread = 1 + local * 1.6;
+      positions[index * 3] = seeds[index * 4] * spread;
+      positions[index * 3 + 1] = 0.85 + local * seeds[index * 4 + 2] * 1.8;
+      positions[index * 3 + 2] = seeds[index * 4 + 1] * spread;
+    }
+    geometry.attributes.position.needsUpdate = true;
+  }
+
+  return { points, update };
 }
 
 function arc(points, THREE, cx, cy, radius, from, to, steps) {
@@ -313,9 +474,6 @@ function arc(points, THREE, cx, cy, radius, from, to, steps) {
 }
 
 // ---------- Printed artwork ----------
-
-// Camera distance: the tub fills about half the hero's height.
-const DISTANCE = 10.5;
 
 const HEADING = 'Impact, "Arial Narrow Bold", "Arial Black", sans-serif';
 const BODY = "Arial, Helvetica, sans-serif";
@@ -407,6 +565,30 @@ function drawHelmet(logo) {
   return canvas;
 }
 
+// Vanilla powder: a soft mound with fine grain and a darker edge.
+function drawPowder() {
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+
+  const mound = ctx.createRadialGradient(size * 0.46, size * 0.44, 0, size / 2, size / 2, size / 2);
+  mound.addColorStop(0, "#f4ecd9");
+  mound.addColorStop(0.7, "#ddd1b6");
+  mound.addColorStop(1, "#a99c80");
+  ctx.fillStyle = mound;
+  ctx.fillRect(0, 0, size, size);
+
+  for (let index = 0; index < 9000; index += 1) {
+    const shade = Math.random() > 0.5 ? 255 : 120;
+    ctx.fillStyle = `rgba(${shade}, ${shade - 10}, ${shade - 30}, ${Math.random() * 0.18})`;
+    ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2);
+  }
+
+  return canvas;
+}
+
 function spaced(ctx, text, cx, y, tracking) {
   const chars = [...text];
   const widths = chars.map((char) => ctx.measureText(char).width);
@@ -424,7 +606,7 @@ function spaced(ctx, text, cx, y, tracking) {
 // ---------- Light and ground ----------
 
 // A small studio: a big soft key above left, a red strip to the right,
-// a cool card low left. Reflections in the clear coat come from here.
+// a neutral card low left. Reflections in the clear coat come from here.
 function studioEnvironment(THREE, renderer) {
   const room = new THREE.Scene();
   room.background = new THREE.Color(0x050505);
@@ -490,6 +672,11 @@ function loadImage(src) {
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
+}
+
+function smoothstep(edge0, edge1, value) {
+  const x = clamp((value - edge0) / (edge1 - edge0), 0, 1);
+  return x * x * (3 - 2 * x);
 }
 
 function easeOutExpo(x) {
