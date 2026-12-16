@@ -120,7 +120,8 @@
   padding: 1.5rem;
 }
 
-.admin-stat h2 {
+.admin-stat h2,
+.admin-stat h3 {
   margin-bottom: 1rem;
   color: var(--muted);
   font-size: 0.8rem;
@@ -130,6 +131,7 @@
 .admin-stat strong {
   display: block;
   margin-bottom: 0.75rem;
+  font-variant-numeric: tabular-nums;
   font-size: clamp(1.5rem, 2vw, 2rem);
   overflow-wrap: anywhere;
 }
@@ -141,6 +143,9 @@
 }
 
 .admin-attention {
+  position: relative;
+  color: var(--text);
+  transition: border-color 180ms ease, background-color 180ms ease;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -163,6 +168,51 @@
 
 .admin-attention strong {
   font-size: 1.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+a.admin-attention:hover {
+  border-color: var(--text);
+  border-left-color: var(--brand);
+  background: #1f1f1f;
+  color: var(--text);
+}
+
+a.admin-attention:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.admin-attention:not(.is-alert) {
+  border-left-color: var(--border);
+}
+
+.admin-attention.is-alert strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #ff6b6b;
+}
+
+.admin-attention.is-alert strong::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: 0 0 0 0 rgba(217, 0, 0, 0.6);
+  animation: admin-alert-pulse 2.4s ease-out 3;
+}
+
+@keyframes admin-alert-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(217, 0, 0, 0.6);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px rgba(217, 0, 0, 0);
+  }
 }
 
 .admin-panel {
@@ -202,6 +252,14 @@
   padding: 1rem;
   vertical-align: middle;
   font-size: 0.8rem;
+}
+
+.admin-table tbody tr {
+  transition: background-color 160ms ease;
+}
+
+.admin-table tbody tr:hover {
+  --bs-table-bg: #1f1f1f;
 }
 
 .admin-table thead th {
@@ -349,4 +407,48 @@
   border-radius: 4px;
   background: #111;
   object-fit: contain;
+}
+.admin-group-heading {
+  margin: 0 0 0.85rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Sidebar marker that follows the pointer between links (desktop). */
+.admin-sidebar nav {
+  position: relative;
+}
+
+.admin-nav-indicator {
+  position: absolute;
+  top: 0;
+  left: -1rem;
+  width: 3px;
+  height: 46px;
+  background: var(--brand);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 991.98px) {
+  .admin-nav-indicator {
+    display: none;
+  }
+}
+
+.js body[data-admin-page="dashboard"] [data-admin-reveal] {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js body[data-admin-page="dashboard"] [data-admin-reveal] {
+    visibility: visible;
+  }
+
+  .admin-attention.is-alert strong::before {
+    animation: none;
+  }
 }

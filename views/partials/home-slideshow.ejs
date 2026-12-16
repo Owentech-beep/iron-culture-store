@@ -2,64 +2,136 @@
   <section
     class="section-space home-slideshow"
     aria-labelledby="home-slideshow-heading"
-    data-home-slideshow
     aria-roledescription="carousel"
+    data-home-slideshow
   >
     <div class="container">
-      <p class="eyebrow">THE IRON CULTURE COMMUNITY</p>
+      <div class="section-heading">
+        <h2 id="home-slideshow-heading" class="section-title">
+          From the Gym Floor
+        </h2>
 
-      <h2 id="home-slideshow-heading" class="section-title">
-        Training & Highlights
-      </h2>
+        <div class="home-slide-controls" data-slide-controls hidden>
+          <p class="home-slide-counter" aria-hidden="true">
+            <span data-slide-current>01</span>
+            <span class="home-slide-counter-total">
+              / <%= String(homeSlides.length).padStart(2, "0") %>
+            </span>
+          </p>
 
-      <div class="home-slideshow-frame">
+          <button
+            type="button"
+            class="home-slide-button"
+            data-slide-prev
+            aria-label="Previous slide"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M15 5 8 12l7 7" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="home-slide-button"
+            data-slide-toggle
+            aria-label="Pause slideshow"
+          >
+            <svg
+              class="home-slide-icon-pause"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M9 5v14M15 5v14" />
+            </svg>
+
+            <svg
+              class="home-slide-icon-play"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M8 5v14l11-7Z" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="home-slide-button"
+            data-slide-next
+            aria-label="Next slide"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="m9 5 7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="home-slideshow-frame" data-slide-frame>
         <% homeSlides.forEach((slide, index) => { %>
           <figure
-            class="home-slide"
+            class="home-slide <%= slide.media_type === 'video' ? 'is-video' : '' %> <%= index === 0 ? 'is-active' : '' %>"
             data-home-slide
             role="group"
             aria-roledescription="slide"
-            aria-label="<%= index + 1 %> of <%= homeSlides.length %>"
+            aria-label="<%= index + 1 %> of <%= homeSlides.length %>: <%= slide.title %>"
           >
-            <% if (slide.media_type === "video") { %>
-              <video
-                src="<%= slide.media_url %>"
-                controls
-                playsinline
-                preload="none"
-                aria-label="<%= slide.title %>"
-              ></video>
-            <% } else { %>
-              <img
-                src="<%= slide.media_url %>"
-                alt="<%= slide.title %>"
-                loading="lazy"
-                decoding="async"
-              >
-            <% } %>
+            <div class="home-slide-media">
+              <% if (slide.media_type === "video") { %>
+                <video
+                  src="<%= slide.media_url %>"
+                  controls
+                  playsinline
+                  preload="none"
+                  aria-label="<%= slide.title %>"
+                ></video>
+              <% } else { %>
+                <img
+                  class="home-slide-backdrop"
+                  src="<%= slide.media_url %>"
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                  decoding="async"
+                >
 
-            <figcaption>
+                <img
+                  class="home-slide-image"
+                  src="<%= slide.media_url %>"
+                  alt="<%= slide.title %>"
+                  <% if (index > 0) { %>loading="lazy"<% } %>
+                  decoding="async"
+                >
+              <% } %>
+            </div>
+
+            <figcaption class="home-slide-caption">
               <h3><%= slide.title %></h3>
 
               <% if (slide.caption) { %>
-                <p class="preserve-lines mb-0"><%= slide.caption %></p>
+                <p class="preserve-lines"><%= slide.caption %></p>
               <% } %>
             </figcaption>
           </figure>
         <% }); %>
       </div>
 
-     <div class="home-slide-controls" data-slide-controls hidden>
-        <span data-slide-counter aria-live="off"></span>
-
-        <button
-          type="button"
-          class="btn btn-outline-brand"
-          data-slide-toggle
-        >
-          Pause slideshow
-        </button>
-      </div>
+      <% if (homeSlides.length > 1) { %>
+        <div class="home-slide-segments" data-slide-segments hidden>
+          <% homeSlides.forEach((slide, index) => { %>
+            <button
+              type="button"
+              class="home-slide-segment"
+              data-slide-dot="<%= index %>"
+              aria-label="Show slide <%= index + 1 %>: <%= slide.title %>"
+              <% if (index === 0) { %>aria-current="true"<% } %>
+            >
+              <span class="home-slide-segment-fill"></span>
+            </button>
+          <% }); %>
+        </div>
+      <% } %>
     </div>
   </section>
 <% } %>

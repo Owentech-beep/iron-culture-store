@@ -62,15 +62,13 @@
       </a>
     </h2>
 
-    <p class="product-rating">
-      <% if (product.reviewCount > 0) { %>
+    <% if (product.reviewCount > 0) { %>
+      <p class="product-rating">
         <span class="product-rating-star" aria-hidden="true">★</span>
         <%= Number(product.rating).toFixed(1) %>/5
         <span>(<%= product.reviewCount %> reviews)</span>
-      <% } else { %>
-        <span>No reviews yet</span>
-      <% } %>
-    </p>
+      </p>
+    <% } %>
 
    <div class="product-price">
       <strong>

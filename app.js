@@ -67,8 +67,13 @@ app.use(
 );
 
 app.use(
-  "/vendor/aos",
-  express.static(path.join(__dirname, "node_modules/aos/dist")),
+  "/vendor/gsap",
+  express.static(path.join(__dirname, "node_modules/gsap/dist")),
+);
+
+app.use(
+  "/vendor/motion",
+  express.static(path.join(__dirname, "node_modules/motion/dist")),
 );
 
 app.use((req, res, next) => {
