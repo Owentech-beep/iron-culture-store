@@ -22,6 +22,8 @@
 
     <div class="home-hero-shade" data-hero-shade aria-hidden="true"></div>
 
+    <div class="home-hero-3d" data-hero-3d aria-hidden="true"></div>
+
     <div class="container">
       <div class="home-hero-content">
         <p class="eyebrow" data-hero-item>Iron Culture Gym · Ficksburg</p>
@@ -284,6 +286,7 @@
         action="/newsletter/subscribe"
         method="POST"
         class="newsletter-signup"
+        data-submit-once
       >
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
@@ -318,7 +321,7 @@
           </label>
         </div>
 
-        <button type="submit" class="btn btn-brand w-100">
+        <button type="submit" class="btn btn-brand w-100" data-pending-label="Sending…">
           Join the Newsletter
         </button>
       </form>
@@ -330,4 +333,5 @@
 
 <%- include("partials/footer") %>
 <script src="/js/home-slideshow.js?v=3" defer></script>
+<script type="module" src="/js/hero-3d.js"></script>
 <%- include("partials/scripts") %>

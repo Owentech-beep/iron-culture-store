@@ -76,6 +76,11 @@ app.use(
   express.static(path.join(__dirname, "node_modules/motion/dist")),
 );
 
+app.use(
+  "/vendor/three",
+  express.static(path.join(__dirname, "node_modules/three/build")),
+);
+
 app.use((req, res, next) => {
   res.locals.currentYear = new Date().getFullYear();
   res.locals.currentUser = null;

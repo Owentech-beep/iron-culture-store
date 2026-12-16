@@ -1,48 +1,109 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex, nofollow">
-    <meta name="referrer" content="no-referrer">
+<%- include("partials/head") %>
+<%- include("partials/navbar") %>
 
-    <title><%= pageTitle %></title>
-
-    <link
-      rel="stylesheet"
-      href="/vendor/bootstrap/css/bootstrap.min.css"
+<main id="main-content" class="section-space newsletter-page">
+  <div class="container">
+    <section
+      class="newsletter-status newsletter-status--<%= tone %>"
+      aria-labelledby="newsletter-status-heading"
     >
-    <link rel="stylesheet" href="/css/style.css">
-  </head>
+      <span class="newsletter-status-icon" aria-hidden="true">
+        <% if (tone === "success") { %>
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        <% } else if (tone === "warning") { %>
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+        <% } else { %>
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+        <% } %>
+      </span>
 
-  <body>
-    <main id="main-content" class="section-space">
-      <div class="container">
-        <section class="auth-panel">
-          <p class="eyebrow">IRON CULTURE NEWSLETTER</p>
-          <h1 class="section-title"><%= heading %></h1>
-          <p class="text-muted-custom"><%= message %></p>
+      <p class="eyebrow">Iron Culture Newsletter</p>
+      <h1 id="newsletter-status-heading" class="section-title">
+        <%= heading %>
+      </h1>
 
-          <% if (action) { %>
-            <form action="<%= action %>" method="POST" class="mb-3">
-              <input
-                type="hidden"
-                name="_csrf"
-                value="<%= csrfToken %>"
-              >
-              <input type="hidden" name="token" value="<%= token %>">
+      <p class="newsletter-status-message" role="<%= tone === 'warning' ? 'alert' : 'status' %>">
+        <%= message %>
+      </p>
 
-              <button type="submit" class="btn btn-brand w-100">
-                <%= buttonLabel %>
-              </button>
-            </form>
-          <% } %>
+      <% if (tips.length > 0) { %>
+        <ul class="newsletter-status-tips">
+          <% tips.forEach((tip) => { %>
+            <li><%= tip %></li>
+          <% }) %>
+        </ul>
+      <% } %>
 
-          <a href="/" class="btn btn-outline-brand w-100">
-            Back to Store
-          </a>
-        </section>
-      </div>
-    </main>
-  </body>
-</html>
+      <% if (signupForm) { %>
+        <form
+          action="/newsletter/subscribe"
+          method="POST"
+          class="newsletter-signup newsletter-signup--page"
+          data-submit-once
+        >
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+          <label for="newsletterPageEmail" class="form-label">
+            Email address
+          </label>
+          <input
+            id="newsletterPageEmail"
+            name="email"
+            type="email"
+            class="form-control"
+            autocomplete="email"
+            maxlength="254"
+            value="<%= email %>"
+            required
+          >
+
+          <div class="form-check my-3">
+            <input
+              id="newsletterPageConsent"
+              name="consent"
+              value="yes"
+              type="checkbox"
+              class="form-check-input"
+              required
+            >
+            <label for="newsletterPageConsent" class="form-check-label">
+              Email me Iron Culture product news and offers.
+              I can unsubscribe at any time.
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-brand w-100" data-pending-label="Sending…">
+            Join the Newsletter
+          </button>
+        </form>
+      <% } %>
+
+      <% if (action) { %>
+        <form action="<%= action %>" method="POST" data-submit-once>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="token" value="<%= token %>">
+
+          <button type="submit" class="btn btn-brand w-100" data-pending-label="One moment…">
+            <%= buttonLabel %>
+          </button>
+        </form>
+      <% } %>
+
+      <% if (links.length > 0) { %>
+        <div class="newsletter-status-links">
+          <% links.forEach((link, index) => { %>
+            <a
+              href="<%= link.href %>"
+              class="btn <%= index === 0 && !action ? 'btn-brand' : 'btn-outline-brand' %>"
+            >
+              <%= link.label %>
+            </a>
+          <% }) %>
+        </div>
+      <% } %>
+    </section>
+  </div>
+</main>
+
+<%- include("partials/footer") %>
+<%- include("partials/scripts") %>
