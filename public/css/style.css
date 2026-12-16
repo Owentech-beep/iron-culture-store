@@ -432,20 +432,22 @@ button:focus-visible {
   max-width: 720px;
 }
 
-/* 3D tub (desktop only; see public/js/hero-3d.js). Hidden until its first
-   frame renders, so a failed load leaves the photograph as it was. */
+/* 3D tub (desktop only; see public/js/hero-3d.js). A fixed layer lined up
+   with the hero, so the tub stays with the visitor while it opens and
+   leaves. Hidden until its first frame renders, so a failed load leaves
+   the photograph as it was. Sits under the sticky header (z-index 1020). */
 .home-hero-3d {
   display: none;
 }
 
 @media (min-width: 1200px) {
   .home-hero-3d {
-    position: absolute;
+    position: fixed;
     top: 0;
-    bottom: 0;
     right: max(2rem, calc((100vw - 1320px) / 2 + 1rem));
-    z-index: 0;
+    z-index: 1010;
     display: block;
+    height: var(--tub-height, 70vh);
     width: min(34vw, 500px);
     opacity: 0;
     pointer-events: none;
@@ -459,12 +461,14 @@ button:focus-visible {
     z-index: -1;
     background: radial-gradient(closest-side, rgba(217, 0, 0, 0.28), transparent);
     filter: blur(24px);
+    opacity: var(--tub-fade, 1);
   }
 
   .home-hero-3d canvas {
     display: block;
     width: 100%;
     height: 100%;
+    opacity: var(--tub-fade, 1);
   }
 
   .home-hero-3d.is-ready {
