@@ -1,79 +1,93 @@
 <%- include("partials/header") %>
 
-<div class="admin-page-heading">
+<div class="admin-page-heading" data-admin-reveal>
   <div>
     <p class="eyebrow">STORE OVERVIEW</p>
     <h1 class="section-title mb-0">Dashboard</h1>
   </div>
 
-  <span class="admin-status">Live database data</span>
+  <span class="admin-status">
+    Updated <%= formatDateTime(new Date()) %>
+  </span>
 </div>
+
+<h2 class="admin-group-heading" data-admin-reveal>Money</h2>
 
 <div class="row g-3 mb-4">
   <div class="col-sm-6 col-xl-3">
-    <section class="admin-stat">
-      <h2>Paid Sales</h2>
-      <strong><%= formatMoney(dashboard.salesCents) %></strong>
+    <section class="admin-stat" data-admin-reveal>
+      <h3>Paid Sales</h3>
+      <strong data-count-money="<%= dashboard.salesCents %>">
+        <%= formatMoney(dashboard.salesCents) %>
+      </strong>
       <p>Includes delivery charges · Demo orders excluded</p>
     </section>
   </div>
 
   <div class="col-sm-6 col-xl-3">
-  <section class="admin-stat">
-    <h2>Cost of Goods Sold</h2>
+    <section class="admin-stat" data-admin-reveal>
+      <h3>Cost of Goods Sold</h3>
 
-    <strong>
-      <%= formatMoney(costSummary.known_cogs_cents) %>
-    </strong>
+      <strong data-count-money="<%= costSummary.known_cogs_cents %>">
+        <%= formatMoney(costSummary.known_cogs_cents) %>
+      </strong>
 
-    <% if (costSummary.missing_cost_orders > 0) { %>
-      <p>
-        Incomplete: <%= costSummary.missing_cost_orders %>
-        paid orders need cost records.
-      </p>
-    <% } else { %>
-      <p>Recorded product cost for paid, non-demo orders</p>
-    <% } %>
-  </section>
-</div>
-
-<div class="col-sm-6 col-xl-3">
-  <section class="admin-stat">
-    <h2>Gross Profit</h2>
-
-    <strong>
-      <%= costSummary.gross_profit_cents === null
-        ? "Cost missing"
-        : formatMoney(costSummary.gross_profit_cents) %>
-    </strong>
-
-    <p>
-      Product revenue after discounts minus recorded product costs.
-      Delivery charges and other expenses excluded.
-    </p>
-  </section>
-</div>
-
-<div class="col-sm-6 col-xl-3">
-  <section class="admin-stat">
-    <h2>Stock Purchases</h2>
-
-    <strong>
-      <%= formatMoney(costSummary.purchases_cents) %>
-    </strong>
-
-    <p>Recorded purchases · Opening balances and demo stock excluded</p>
-
-    <a href="/admin/inventory" class="btn btn-outline-brand">
-      Manage Costs
-    </a>
-  </section>
-</div>
+      <% if (costSummary.missing_cost_orders > 0) { %>
+        <p>
+          Incomplete: <%= costSummary.missing_cost_orders %>
+          paid orders need cost records.
+        </p>
+      <% } else { %>
+        <p>Recorded product cost for paid, non-demo orders</p>
+      <% } %>
+    </section>
+  </div>
 
   <div class="col-sm-6 col-xl-3">
-    <section class="admin-stat">
-      <h2>Orders</h2>
-      <strong><%= dashboard.orders.total %></strong>
+    <section class="admin-stat" data-admin-reveal>
+      <h3>Gross Profit</h3>
+
+      <% if (costSummary.gross_profit_cents === null) { %>
+        <strong>Cost missing</strong>
+      <% } else { %>
+        <strong data-count-money="<%= costSummary.gross_profit_cents %>">
+          <%= formatMoney(costSummary.gross_profit_cents) %>
+        </strong>
+      <% } %>
+
+      <p>
+        Product revenue after discounts minus recorded product costs.
+        Delivery charges and other expenses excluded.
+      </p>
+    </section>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <section class="admin-stat" data-admin-reveal>
+      <h3>Stock Purchases</h3>
+
+      <strong data-count-money="<%= costSummary.purchases_cents %>">
+        <%= formatMoney(costSummary.purchases_cents) %>
+      </strong>
+
+      <p>Recorded purchases · Opening balances and demo stock excluded</p>
+
+      <a href="/admin/inventory" class="btn btn-outline-brand mt-3">
+        Manage Costs
+      </a>
+    </section>
+  </div>
+</div>
+
+<h2 class="admin-group-heading" data-admin-reveal>Store</h2>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-4">
+    <section class="admin-stat" data-admin-reveal>
+      <h3>Orders</h3>
+      <strong data-count="<%= dashboard.orders.total %>">
+        <%= dashboard.orders.total %>
+      </strong>
       <p>
         <%= dashboard.orders.demo %> demo ·
         <%= dashboard.orders.pending %> pending
@@ -81,18 +95,22 @@
     </section>
   </div>
 
-  <div class="col-sm-6 col-xl-3">
-    <section class="admin-stat">
-      <h2>Customers</h2>
-      <strong><%= dashboard.customers %></strong>
+  <div class="col-sm-6 col-xl-4">
+    <section class="admin-stat" data-admin-reveal>
+      <h3>Customers</h3>
+      <strong data-count="<%= dashboard.customers %>">
+        <%= dashboard.customers %>
+      </strong>
       <p>Accounts with customer role</p>
     </section>
   </div>
 
-  <div class="col-sm-6 col-xl-3">
-    <section class="admin-stat">
-      <h2>Products</h2>
-      <strong><%= dashboard.products.total %></strong>
+  <div class="col-sm-12 col-xl-4">
+    <section class="admin-stat" data-admin-reveal>
+      <h3>Products</h3>
+      <strong data-count="<%= dashboard.products.total %>">
+        <%= dashboard.products.total %>
+      </strong>
       <p>
         <%= dashboard.products.active %> active ·
         <%= dashboard.products.demo %> demo
@@ -103,29 +121,41 @@
 
 <div class="row g-3 mb-4">
   <div class="col-md-6">
-    <section class="admin-attention">
+    <a
+      href="/admin/orders"
+      class="admin-attention <%= Number(dashboard.orders.awaiting_quote) > 0 ? 'is-alert' : '' %>"
+      data-admin-reveal
+    >
       <div>
         <h2>Delivery Quotes Required</h2>
         <p>Pending orders waiting for a delivery charge</p>
       </div>
 
-      <strong><%= dashboard.orders.awaiting_quote %></strong>
-    </section>
+      <strong data-count="<%= dashboard.orders.awaiting_quote %>">
+        <%= dashboard.orders.awaiting_quote %>
+      </strong>
+    </a>
   </div>
 
   <div class="col-md-6">
-    <section class="admin-attention">
+    <a
+      href="/admin/inventory"
+      class="admin-attention <%= Number(dashboard.lowStockCount) > 0 ? 'is-alert' : '' %>"
+      data-admin-reveal
+    >
       <div>
         <h2>Low-stock Options</h2>
         <p>Active variants at or below their stock threshold</p>
       </div>
 
-      <strong><%= dashboard.lowStockCount %></strong>
-    </section>
+      <strong data-count="<%= dashboard.lowStockCount %>">
+        <%= dashboard.lowStockCount %>
+      </strong>
+    </a>
   </div>
 </div>
 
-<section class="admin-panel mb-4">
+<section class="admin-panel mb-4" data-admin-reveal>
   <div class="admin-panel-heading">
     <h2>Order Emails</h2>
     <span>
@@ -252,7 +282,7 @@
   <% } %>
 </section>
 
-<section class="admin-panel mb-4">
+<section class="admin-panel mb-4" data-admin-reveal>
   <div class="admin-panel-heading">
     <h2>Recent Orders</h2>
     <span>Latest 8</span>
@@ -308,7 +338,7 @@
   <% } %>
 </section>
 
-<section class="admin-panel">
+<section class="admin-panel" data-admin-reveal>
   <div class="admin-panel-heading">
     <h2>Low Stock and Out of Stock</h2>
     <span>Lowest 10 options</span>

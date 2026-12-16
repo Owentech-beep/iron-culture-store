@@ -22,8 +22,8 @@
         </a>
 
         <p class="footer-description">
-          Your training. Your goals.<br />
-          Fuel your next level.
+          Supplements from Iron Culture Gym in Ficksburg,
+          delivered across South Africa.
         </p>
       </div>
 
@@ -94,6 +94,12 @@
           </li>
         </ul>
       </div>
+    </div>
+
+    <% const footerWord = "CULTURE".split(""); %>
+    <div class="footer-word" data-footer-word aria-hidden="true">
+      <div class="footer-word-layer is-outline"><% footerWord.forEach((letter) => { %><span class="footer-word-letter"><%= letter %></span><% }); %></div>
+      <div class="footer-word-layer is-fill"><% footerWord.forEach((letter) => { %><span class="footer-word-letter"><%= letter %></span><% }); %></div>
     </div>
 
     <div

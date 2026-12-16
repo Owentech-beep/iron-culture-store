@@ -8,6 +8,12 @@
   <meta name="description" content="<%= metaDescription %>">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0D0D0D">
+  <script>
+    document.documentElement.classList.add("js");
+    window.__motionFallback = setTimeout(function () {
+      document.documentElement.classList.remove("js");
+    }, 3000);
+  </script>
 
   <link
     rel="stylesheet"
@@ -17,7 +23,7 @@
   <link rel="stylesheet" href="/css/admin.css">
 </head>
 
-<body class="admin-body">
+<body class="admin-body" data-admin-page="<%= adminPage %>">
   <a class="skip-link" href="#main-content">Skip to content</a>
 
   <header class="admin-header">

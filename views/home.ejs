@@ -2,50 +2,60 @@
 <%- include("partials/navbar") %>
 
 <main id="main-content">
-  <!-- HERO -->
-  <section class="home-hero has-photo">
-    <div class="container">
-      <div class="row">
-        <div class="col-lg-8 col-xl-7">
-          <div class="home-hero-content" data-aos="fade-up">
-            <p class="eyebrow">IRON CULTURE SUPPLEMENTS</p>
-
-            <h1 class="hero-title">
-              FUEL YOUR
-              <span>NEXT LEVEL.</span>
-            </h1>
-
-            <p class="hero-description">
-              Better nutrition. More energy. Greater results.
-            </p>
-
-            <p class="hero-supporting">
-              Your training. Your goals. Your next level.
-            </p>
-
-            <div class="hero-actions d-flex flex-column flex-sm-row gap-3">
-              <a href="/shop" class="btn btn-brand">
-                Shop Supplements
-                <span aria-hidden="true">→</span>
-              </a>
-
-              <a href="#deals" class="btn btn-outline-brand">
-                Explore Deals
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
+  <section
+    class="home-hero"
+    aria-labelledby="home-hero-heading"
+    data-hero
+  >
+    <div class="home-hero-media" data-hero-media aria-hidden="true">
+      <img
+        src="/images/hero-gym.webp"
+        srcset="/images/hero-gym-1100.webp 1100w, /images/hero-gym.webp 2172w"
+        sizes="100vw"
+        alt=""
+        width="2172"
+        height="724"
+        fetchpriority="high"
+        decoding="async"
+      >
     </div>
 
-    <div class="hero-bottom-label" aria-hidden="true">
-      IRON CULTURE / BUILT AROUND YOUR GOALS
+    <div class="home-hero-shade" data-hero-shade aria-hidden="true"></div>
+
+    <div class="container">
+      <div class="home-hero-content">
+        <p class="eyebrow" data-hero-item>Iron Culture Gym · Ficksburg</p>
+
+        <h1 id="home-hero-heading" class="hero-title" data-hero-title>
+          Fuel your
+          <span>next level.</span>
+        </h1>
+
+        <p class="hero-description" data-hero-item>
+          Protein, creatine, pre-workout and recovery from the shelves of
+          Iron Culture Gym. Delivered across South Africa, free on orders of
+          R750 or more after discounts.
+        </p>
+
+        <div
+          class="hero-actions d-flex flex-column flex-sm-row gap-3"
+          data-hero-item
+        >
+          <a href="/shop" class="btn btn-brand">
+            Shop Supplements
+            <span aria-hidden="true">→</span>
+          </a>
+
+          <a href="#deals" class="btn btn-outline-brand">
+            View Deals
+          </a>
+        </div>
+      </div>
     </div>
   </section>
 
   <%- include("partials/home-slideshow", { homeSlides }) %>
 
-    <!-- CATEGORIES -->
   <section
     id="categories"
     class="home-category-strip"
@@ -59,32 +69,16 @@
       <% if (categories.length > 0) { %>
         <nav class="home-category-nav" aria-label="Product categories">
           <ul class="home-category-list">
-            <% categories.forEach((category) => { %>
+            <% categories.forEach((category, categoryIndex) => { %>
               <li>
                 <a
                   class="home-category-link"
                   href="/shop/<%= encodeURIComponent(category.slug) %>"
                 >
-                  <svg
-                    class="home-category-icon"
-                    viewBox="0 0 32 32"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <rect x="11" y="3" width="10" height="5" rx="1" />
-                    <path d="M11 8v3l-4 4v11a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V15l-4-4V8" />
-                    <rect x="11" y="17" width="10" height="7" rx="1" />
-                    <path d="M16 18.5v4M14 20.5h4" />
-                  </svg>
+                  <span class="home-category-index" aria-hidden="true"><%= String(categoryIndex + 1).padStart(2, "0") %></span>
 
                   <span class="home-category-copy">
                     <strong><%= category.name %></strong>
-                    <span><%= category.description %></span>
                   </span>
 
                   <span class="home-category-arrow" aria-hidden="true">
@@ -103,7 +97,6 @@
     </div>
   </section>
 
-  <!-- PRODUCT SECTION -->
   <section
     id="catalogue"
     class="section-space catalogue-section"
@@ -111,43 +104,34 @@
   >
     <div class="container">
       <div class="section-heading">
-        <div>
-          <p class="eyebrow">EXPLORE THE RANGE</p>
-          <h2 id="products-heading" class="section-title">
-            Featured Products
-         </h2>
-        </div>
+        <h2 id="products-heading" class="section-title">
+          Featured Products
+        </h2>
+
+        <a href="/shop" class="section-link">
+          Shop all products <span aria-hidden="true">→</span>
+        </a>
       </div>
 
       <% if (featuredProducts.length === 0) { %>
-        <div class="catalogue-empty">
-          <div class="empty-mark" aria-hidden="true">IC</div>
-
-          <div>
-            <h3>The next level is taking shape.</h3>
-            <p>
-              Our product range is being prepared.
-              Check back for available supplements and training essentials.
-            </p>
-          </div>
+        <div class="notice-panel">
+          <p class="mb-0">
+            No featured products right now.
+            <a class="text-link" href="/shop">Browse the full shop</a>.
+          </p>
         </div>
       <% } else { %>
         <div class="row g-3">
-            <% featuredProducts.forEach((product, index) => { %>
-            <div
-              class="col-6 col-lg-3"
-              data-aos="fade-up"
-              data-aos-delay="<%= (index % 4) * 50 %>"
-            >
+          <% featuredProducts.forEach((product) => { %>
+            <div class="col-6 col-lg-3">
               <%- include("partials/product-card", { product }) %>
             </div>
           <% }); %>
         </div>
-        <% } %>
+      <% } %>
     </div>
   </section>
 
-  <!-- STACK PROMOTION -->
  <% if (goalCollections.length > 0) { %>
       <section
         id="goals"
@@ -155,15 +139,13 @@
         aria-labelledby="goals-heading"
       >
         <div class="container">
-          <p class="eyebrow">START WITH YOUR GOAL</p>
-
           <h2 id="goals-heading" class="section-title">
-            Explore Your Stack
+            Shop by Goal
           </h2>
 
           <p class="text-muted-custom">
-            Explore our curated product collections.
-            Choose sizes and flavours on each product page.
+            Products grouped by what you train for.
+            Pick sizes and flavours on each product page.
           </p>
 
           <nav
@@ -204,7 +186,6 @@
       </section>
     <% } %>
 
-   <!-- DEALS -->
   <section
     id="deals"
     class="section-space"
@@ -212,29 +193,21 @@
   >
     <div class="container">
       <div class="section-heading">
-        <div>
-          <p class="eyebrow">EXPLORE THE OFFERS</p>
-          <h2 id="deals-heading" class="section-title">
-            Latest Deals
-          </h2>
-        </div>
+        <h2 id="deals-heading" class="section-title">
+          Latest Deals
+        </h2>
       </div>
 
       <% if (dealProducts.length === 0) { %>
         <div class="notice-panel">
           <p class="mb-0">
-            There are no active promotions to display.
-            Available offers will appear here.
+            No promotions are running right now.
           </p>
         </div>
       <% } else { %>
         <div class="row g-3">
-          <% dealProducts.forEach((product, index) => { %>
-            <div
-              class="col-6 col-lg-3"
-              data-aos="fade-up"
-              data-aos-delay="<%= (index % 4) * 50 %>"
-            >
+          <% dealProducts.forEach((product) => { %>
+            <div class="col-6 col-lg-3">
               <%- include("partials/product-card", { product }) %>
             </div>
           <% }); %>
@@ -243,7 +216,6 @@
     </div>
   </section>
 
-  <!-- BRANDS -->
   <section
     id="brands"
     class="brands-section"
@@ -252,7 +224,6 @@
     <div class="container">
       <div class="row gy-3 align-items-center">
         <div class="col-md-4">
-          <p class="eyebrow">THE LINEUP</p>
           <h2 id="brands-heading" class="section-title mb-0">
             Our Brands
           </h2>
@@ -261,7 +232,7 @@
         <div class="col-md-8">
         <% if (brands.length === 0) { %>
             <p class="text-muted-custom mb-0">
-                Confirmed brands will appear here when the catalogue launches.
+                Brands will be listed here once products are added.
             </p>
             <% } else { %>
             <div class="brand-lineup-grid">
@@ -291,7 +262,6 @@
     </div>
   </section>
 
-  <!-- NEWSLETTER: NO DATA COLLECTION UNTIL BACKEND EXISTS -->
   <section
   id="newsletter"
   class="section-space"
@@ -300,15 +270,13 @@
   <div class="container">
     <div class="newsletter-panel">
       <div>
-        <p class="eyebrow">STAY IN THE LOOP</p>
-
         <h2 id="newsletter-heading" class="section-title">
           Stay Close to the Culture
         </h2>
 
         <p class="text-muted-custom">
-          Product launches, training essentials and offers.
-          Confirm your email to join the newsletter.
+          New products, restocks and offers by email.
+          We send a confirmation link before you are added.
         </p>
       </div>
 
@@ -361,5 +329,5 @@
 <%- include("partials/store-location") %>
 
 <%- include("partials/footer") %>
-<script src="/js/home-slideshow.js?v=2" defer></script>
+<script src="/js/home-slideshow.js?v=3" defer></script>
 <%- include("partials/scripts") %>
