@@ -225,43 +225,68 @@
     aria-labelledby="brands-heading"
   >
     <div class="container">
-      <div class="row gy-3 align-items-center">
-        <div class="col-md-4">
-          <h2 id="brands-heading" class="section-title mb-0">
-            Our Brands
-          </h2>
-        </div>
-
-        <div class="col-md-8">
-        <% if (brands.length === 0) { %>
-            <p class="text-muted-custom mb-0">
-                Brands will be listed here once products are added.
-            </p>
-            <% } else { %>
-            <div class="brand-lineup-grid">
-                <% brands.forEach((brand) => { %>
-                  <a
-                    href="/shop?brand=<%= encodeURIComponent(brand.slug) %>"
-                    class="brand-lineup-card"
-                  >
-                    <% if (brand.logo_url) { %>
-                      <img
-                        src="<%= brand.logo_url %>"
-                        alt=""
-                        width="240"
-                        height="120"
-                        loading="lazy"
-                        decoding="async"
-                      >
-                    <% } %>
-
-                    <span><%= brand.name %></span>
-                  </a>
-                <% }); %>
-              </div>
-            <% } %>
-        </div>
+      <div class="brands-heading-row">
+        <h2 id="brands-heading" class="section-title mb-0">Our Brands</h2>
+        <a href="/shop" class="brands-shop-link">Shop all brands</a>
       </div>
+
+      <% if (brands.length === 0) { %>
+        <p class="text-muted-custom mb-0">
+          Brands will be listed here once products are added.
+        </p>
+      <% } else { %>
+        <%
+          // Repeat short brand lists so one loop is always wider than the
+          // screen, then render that loop twice for a seamless -50% scroll.
+          const minimumPerLoop = 10;
+          const repeats = Math.max(1, Math.ceil(minimumPerLoop / brands.length));
+          const loopBrands = Array.from({ length: repeats }, () => brands).flat();
+          const loopSeconds = Math.round(loopBrands.length * 3.5);
+        %>
+        <div
+          class="brand-marquee"
+          style="--marquee-duration: <%= loopSeconds %>s"
+        >
+          <div class="brand-marquee-track">
+            <% [0, 1].forEach((copy) => { %>
+              <ul
+                class="brand-marquee-group"
+                <% if (copy === 1) { %>aria-hidden="true"<% } %>
+              >
+                <% loopBrands.forEach((brand, index) => { %>
+                  <% const duplicate = copy === 1 || index >= brands.length; %>
+                  <li class="<%= duplicate ? "is-duplicate" : "" %>">
+                    <a
+                      href="/shop?brand=<%= encodeURIComponent(brand.slug) %>"
+                      class="brand-marquee-item"
+                      <% if (duplicate) { %>tabindex="-1" aria-hidden="true"<% } %>
+                    >
+                      <span class="brand-marquee-logo">
+                        <% if (brand.logo_url) { %>
+                          <img
+                            src="<%= brand.logo_url %>"
+                            alt=""
+                            width="240"
+                            height="120"
+                            loading="lazy"
+                            decoding="async"
+                            draggable="false"
+                          >
+                        <% } else { %>
+                          <span class="brand-marquee-initials" aria-hidden="true">
+                            <%= brand.name.split(/\s+/).map((word) => word[0]).join("").slice(0, 3).toUpperCase() %>
+                          </span>
+                        <% } %>
+                      </span>
+                      <span class="brand-marquee-name"><%= brand.name %></span>
+                    </a>
+                  </li>
+                <% }); %>
+              </ul>
+            <% }); %>
+          </div>
+        </div>
+      <% } %>
     </div>
   </section>
 
