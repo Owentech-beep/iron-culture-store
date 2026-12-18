@@ -119,7 +119,9 @@ export function createOzowPaymentClient(
         merchantReference: paymentReference,
         beneficiaryReference: `IC${orderId}`,
         expireAt: new Date(expiryMs).toISOString(),
-        returnUrl: `${publicOrigin}/orders/${orderId}/payment`,
+        // A public route that works for GET and POST returns, then
+        // forwards the customer to their order's payment page.
+        returnUrl: `${publicOrigin}/payments/ozow/return/${orderId}`,
       };
 
       // Authentication failure occurs before any payment POST.
@@ -148,7 +150,7 @@ export function createOzowPaymentClient(
           },
           body: JSON.stringify(payload),
         });
-       } catch (cause) {
+      } catch (cause) {
         const error = uncertainOutcome(
           "Ozow payment request outcome is unknown. Review before retrying.",
         );
@@ -158,11 +160,37 @@ export function createOzowPaymentClient(
       }
 
       if (!response.ok) {
-        // Keep the attempt unresolved until its outcome is checked.
-        // Do not release stock or create another provider attempt here.
-        throw uncertainOutcome(
+        const error = uncertainOutcome(
           `Ozow payment request returned HTTP ${response.status}.`,
         );
+
+        let details;
+
+        try {
+          details = await response.json();
+        } catch {
+          details = null;
+        }
+
+        // Retain limited diagnostic metadata, never the full response.
+        const correlationId =
+          response.headers?.get?.("x-correlation-id") ??
+          details?.meta?.correlationId;
+
+        error.providerHttpStatus = response.status;
+
+        error.providerCorrelationId =
+          typeof correlationId === "string" && UUID.test(correlationId)
+            ? correlationId
+            : undefined;
+
+        error.providerErrorCode =
+          typeof details?.code === "string" &&
+          /^[A-Za-z0-9_.-]{1,100}$/.test(details.code)
+            ? details.code
+            : undefined;
+
+        throw error;
       }
 
       let data;

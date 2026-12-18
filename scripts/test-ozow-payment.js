@@ -92,7 +92,7 @@ assert.equal(payload.region, "ZA");
 assert.equal(payload.merchantReference, attempt.paymentReference);
 assert.equal(payload.beneficiaryReference, "IC3");
 assert.equal(payload.expireAt, attempt.expiresAt);
-assert.equal(payload.returnUrl, "https://example.com/orders/3/payment");
+assert.equal(payload.returnUrl, "https://example.com/payments/ozow/return/3");
 assert.equal(Object.hasOwn(payload, "variableAmount"), false);
 
 console.log("PASS: request uses ZAR, database amount and stable payment reference.");

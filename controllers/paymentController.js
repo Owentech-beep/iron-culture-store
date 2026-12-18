@@ -3,6 +3,7 @@ import {
   startPayment,
   startSandboxPayment,
 } from "../services/payments/paymentService.js";
+import { tryRefreshOzowPayment } from "../services/payments/ozowStatus.js";
 
 function readOrderId(value) {
   if (!/^[1-9]\d*$/.test(value)) return null;
@@ -24,6 +25,15 @@ function orderNotFound(res) {
 
 export async function showPayment(req, res) {
   const orderId = readOrderId(req.params.id);
+
+  // If an Ozow payment is still unresolved here, ask Ozow directly in case
+  // its webhook was missed. Rate-limited, and never blocks the page for long.
+  if (orderId) {
+    await tryRefreshOzowPayment(orderId, {
+      userId: req.user.id,
+      timeoutMs: 6_000,
+    });
+  }
 
   const data = orderId ? await getPaymentPageData(orderId, req.user.id) : null;
 

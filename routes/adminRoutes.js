@@ -29,6 +29,9 @@ import {
   submitSandboxRecovery,
   submitLiveRecovery,
   submitReconciliationResolution,
+  submitOzowStatusCheck,
+  submitOrderDeletion,
+  submitOrderUnarchive,
 } from "../controllers/adminOrderController.js";
 import {
   showCustomers,
@@ -118,6 +121,12 @@ router.post(
   "/orders/:id/reconciliation/:alertId/resolve",
   submitReconciliationResolution,
 );
+router.post(
+  "/orders/:id/payments/:paymentId/check-ozow",
+  submitOzowStatusCheck,
+);
+router.post("/orders/:id/delete", submitOrderDeletion);
+router.post("/orders/:id/unarchive", submitOrderUnarchive);
 router.post("/catalogue/brands/:id/logo", receiveBrandLogo, uploadBrandLogo);
 router.post("/cleanup/:kind/:id", deleteCatalogueRecord);
 router.post(

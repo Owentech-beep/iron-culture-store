@@ -13,6 +13,28 @@
 
 <p class="order-number"><%= order.order_number %></p>
 
+<% if (order.admin_archived_at) { %>
+  <div class="notice-panel mb-4" role="status">
+    <p class="mb-2">
+      This order is archived. It is hidden from the main order list.
+    </p>
+    <form action="/admin/orders/<%= order.id %>/unarchive" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn btn-outline-brand btn-sm">
+        Unarchive
+      </button>
+    </form>
+  </div>
+<% } %>
+
+<% if (order.customer_hidden_at) { %>
+  <p class="text-muted-custom">
+    The customer removed this order from their history on
+    <%= formatDate(order.customer_hidden_at) %>. They no longer see it in
+    My Orders.
+  </p>
+<% } %>
+
 <% if (reconciliationAlerts.length > 0) { %>
   <section class="admin-panel p-4 mb-4">
     <h2 class="h5">Payment Review Required</h2>
@@ -124,6 +146,42 @@
   <div class="demo-notice">
     Development test order. Do not collect payment or dispatch goods.
   </div>
+<% } %>
+
+<% if (ozowCheckNotice) { %>
+  <div class="alert alert-info mb-4" role="status"><%= ozowCheckNotice %></div>
+<% } %>
+
+<% if (ozowCheckableAttempts.length > 0) { %>
+  <section class="admin-panel p-4 mb-4">
+    <h2 class="h5">Unconfirmed Ozow Payment</h2>
+
+    <p>
+      The store has not yet received Ozow's confirmation for this payment.
+      Ask Ozow directly: if Ozow reports it successful, the order is
+      marked paid and stock is deducted, exactly as if the confirmation
+      had arrived. If Ozow has no successful payment, nothing changes.
+    </p>
+
+    <% ozowCheckableAttempts.forEach((attempt) => { %>
+      <form
+        action="/admin/orders/<%= order.id %>/payments/<%= attempt.id %>/check-ozow"
+        method="POST"
+        class="mb-3"
+      >
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <p class="mb-2">
+          Attempt <%= attempt.id %> · <%= formatMoney(attempt.amount_cents) %>
+          · Store status: <%= attempt.status %><br>
+          Merchant reference:
+          <strong class="text-break"><%= attempt.idempotency_key %></strong>
+        </p>
+        <button type="submit" class="btn btn-brand">
+          Check payment with Ozow
+        </button>
+      </form>
+    <% }); %>
+  </section>
 <% } %>
 
 <% if (recoverableLiveAttempts.length > 0) { %>
@@ -713,5 +771,54 @@
     <% }); %>
   <% } %>
 </section>
+
+<% if (deletionMode && !(deletionMode === "archive" && order.admin_archived_at)) { %>
+  <section class="admin-panel p-4 mt-4">
+    <h2 class="h5 mb-3">
+      <%= deletionMode === "delete" ? "Delete Order" : "Archive Order" %>
+    </h2>
+
+    <form action="/admin/orders/<%= order.id %>/delete" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <% if (deletionMode === "delete") { %>
+        <p>
+          No payment was ever received for this order, so it will be
+          <strong>permanently deleted</strong>, with its items, history and
+          failed payment attempts. This cannot be undone.
+        </p>
+      <% } else { %>
+        <p>
+          This order has payment or stock records, so it will be
+          <strong>archived</strong>, not erased: it leaves the main order list
+          but stays available under Show Archived for your records. You can
+          unarchive it later.
+        </p>
+        <p class="text-muted-custom">
+          An unpaid order with an open payment attempt is also archived. Close
+          the attempt above first if you want to delete it permanently.
+        </p>
+      <% } %>
+
+      <label for="order-delete-confirmation" class="form-label">
+        Type DELETE to confirm
+      </label>
+      <input
+        id="order-delete-confirmation"
+        name="confirmation"
+        class="form-control mb-3"
+        autocomplete="off"
+        spellcheck="false"
+        required
+        pattern="DELETE"
+        maxlength="6"
+      >
+
+      <button type="submit" class="btn btn-outline-danger">
+        <%= deletionMode === "delete" ? "Delete Permanently" : "Archive Order" %>
+      </button>
+    </form>
+  </section>
+<% } %>
 
 <%- include("partials/footer") %>

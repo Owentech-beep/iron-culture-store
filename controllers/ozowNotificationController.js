@@ -10,10 +10,14 @@ export function createOzowNotificationHandler({
   reconcile = recordPaymentReconciliation,
   logger = console,
 } = {}) {
+  const info =
+    typeof logger.log === "function" ? logger.log.bind(logger) : () => {};
+
   return async function receiveOzowNotification(req, res) {
     res.set("Cache-Control", "no-store");
 
     if (!req.is("application/json")) {
+      logger.error("Ozow notification rejected: not JSON.");
       return res.status(415).type("text/plain").send(
         "Expected a JSON notification.",
       );
@@ -38,11 +42,15 @@ export function createOzowNotificationHandler({
     }
 
     try {
+      let outcome;
+
       if (notification.paymentStatus !== "COMPLETE") {
         await reconcile(notification);
+        outcome = "recorded_non_success";
       } else {
         try {
-          await complete(notification);
+          const result = await complete(notification);
+          outcome = result?.alreadyProcessed ? "already_processed" : "completed";
         } catch (error) {
           if (error.status !== 409 && error.code !== "23505") {
             throw error;
@@ -51,8 +59,17 @@ export function createOzowNotificationHandler({
           // Preserve verified payment evidence for admin review.
           // If saving fails, return 500 so delivery can be retried.
           await reconcile(notification);
+          outcome = "reconciled";
         }
       }
+
+      // One line per verified notification, so delivery is visible in logs.
+      info("Ozow notification processed:", {
+        messageId: notification.messageId,
+        provider: notification.provider,
+        paymentStatus: notification.paymentStatus,
+        outcome,
+      });
 
       return res.status(200).type("text/plain").send("OK");
     } catch (error) {

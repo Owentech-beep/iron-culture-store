@@ -209,6 +209,10 @@
               My Orders
             </a>
           </div>
+
+          <% if (order.can_remove) { %>
+            <%- include("partials/remove-order", { removeOrderId: order.id }) %>
+          <% } %>
         </section>
       </div>
     </div>

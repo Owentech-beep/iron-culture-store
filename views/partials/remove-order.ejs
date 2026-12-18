@@ -1,0 +1,18 @@
+<details class="remove-order mt-3">
+  <summary class="remove-order-toggle">Remove from my history</summary>
+
+  <form
+    action="/orders/<%= removeOrderId %>/remove"
+    method="POST"
+    class="remove-order-confirm"
+  >
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <p class="text-muted-custom mb-2">
+      This hides the order from My Orders. The store keeps its record for
+      delivery, returns and accounting.
+    </p>
+    <button type="submit" class="btn btn-outline-brand btn-sm">
+      Yes, remove it
+    </button>
+  </form>
+</details>

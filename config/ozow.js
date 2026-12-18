@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { assertOzowEnvironment } from "./ozowEnvironment.js";
 
 export function getOzowConfig(env = process.env) {
   const enabled = env.OZOW_CHECKOUT_ENABLED?.trim() ?? "false";
@@ -12,6 +13,11 @@ export function getOzowConfig(env = process.env) {
 
   const mode = env.OZOW_MODE?.trim();
 
+  assertOzowEnvironment({
+    mode,
+    nodeEnv: env.NODE_ENV,
+  });
+
   if (!["live", "staging"].includes(mode)) {
     throw new Error("OZOW_MODE must be live or staging.");
   }
@@ -24,8 +30,8 @@ export function getOzowConfig(env = process.env) {
     !clientId ||
     !clientSecret ||
     !siteCode ||
-    [clientId, clientSecret, siteCode].some(
-      (value) => value.startsWith("your_"),
+    [clientId, clientSecret, siteCode].some((value) =>
+      value.startsWith("your_"),
     )
   ) {
     throw new Error("Complete the Ozow client credentials and Site Code.");
@@ -59,8 +65,6 @@ export function getOzowConfig(env = process.env) {
     siteCode,
     baseUrl: publicUrl.origin,
     apiOrigin:
-      mode === "live"
-        ? "https://one.ozow.com"
-        : "https://stagingone.ozow.com",
+      mode === "live" ? "https://one.ozow.com" : "https://stagingone.ozow.com",
   });
 }

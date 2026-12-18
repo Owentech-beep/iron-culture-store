@@ -3,11 +3,27 @@
 <div class="admin-page-heading">
   <div>
     <p class="eyebrow">CUSTOMER ORDERS</p>
-    <h1 class="section-title mb-0">Orders</h1>
+    <h1 class="section-title mb-0">
+      <%= showArchived ? "Archived Orders" : "Orders" %>
+    </h1>
   </div>
+
+  <% if (showArchived) { %>
+    <a href="/admin/orders" class="btn btn-outline-brand">Back to Orders</a>
+  <% } else { %>
+    <a href="/admin/orders?archived=1" class="btn btn-outline-brand">
+      Show Archived
+    </a>
+  <% } %>
 </div>
 
-<p class="text-muted-custom">Showing the latest 50 orders.</p>
+<% if (notice) { %>
+  <p class="notice-panel" role="status"><%= notice %></p>
+<% } %>
+
+<p class="text-muted-custom">
+  Showing the latest 50 <%= showArchived ? "archived " : "" %>orders.
+</p>
 
 <section class="admin-panel">
   <div class="table-responsive">
@@ -36,6 +52,12 @@
                   Demo
                 </span>
               <% } %>
+
+              <% if (order.customer_hidden_at) { %>
+                <span class="d-block text-muted-custom small mt-1">
+                  Hidden by customer
+                </span>
+              <% } %>
             </td>
 
             <td><%= order.customer_name %></td>
@@ -62,7 +84,11 @@
 
         <% if (orders.length === 0) { %>
           <tr>
-            <td colspan="6">No orders have been submitted.</td>
+            <td colspan="6">
+              <%= showArchived
+                ? "No orders have been archived."
+                : "No orders have been submitted." %>
+            </td>
           </tr>
         <% } %>
       </tbody>

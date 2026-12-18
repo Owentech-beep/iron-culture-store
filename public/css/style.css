@@ -3343,3 +3343,36 @@ body:has(.whatsapp-contact) .site-footer {
     clip-path: none !important;
   }
 }
+
+/* Customer: remove an order from their history (confirm via disclosure) */
+.remove-order-toggle {
+  display: inline-block;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  list-style: none;
+}
+
+.remove-order-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.remove-order-toggle:hover,
+.remove-order-toggle:focus-visible {
+  color: var(--text);
+}
+
+.remove-order-toggle:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.remove-order-confirm {
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background-secondary);
+}

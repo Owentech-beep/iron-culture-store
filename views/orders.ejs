@@ -7,6 +7,10 @@
     <h1 class="section-title">My Orders</h1>
     <p class="text-muted-custom">Your most recent 50 orders.</p>
 
+    <% if (notice) { %>
+      <div class="notice-panel mb-3" role="status"><%= notice %></div>
+    <% } %>
+
     <% if (orders.length === 0) { %>
       <div class="shop-empty">
         <p>You have no orders yet.</p>
@@ -38,6 +42,10 @@
           <a href="/orders/<%= order.id %>" class="btn btn-outline-brand">
             View Order
           </a>
+
+          <% if (order.can_remove) { %>
+            <%- include("partials/remove-order", { removeOrderId: order.id }) %>
+          <% } %>
         </article>
       <% }); %>
     <% } %>
