@@ -2551,73 +2551,180 @@ body:has(.whatsapp-contact) .site-footer {
   color: #555;
 }
 
-.brand-lineup-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
+.brands-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1.5rem;
 }
 
-.brand-lineup-card {
+.brands-shop-link {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.brands-shop-link:hover,
+.brands-shop-link:focus-visible {
+  color: var(--text);
+}
+
+/* Infinite brand marquee: two identical groups scroll by -50%.
+   Hovering or focusing inside pauses it. */
+.brand-marquee {
+  --marquee-gap: 1rem;
+  overflow: hidden;
+  padding-block: 0.5rem;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 8%,
+    #000 92%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 8%,
+    #000 92%,
+    transparent
+  );
+}
+
+.brand-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: brand-marquee var(--marquee-duration, 45s) linear infinite;
+}
+
+.brand-marquee:hover .brand-marquee-track,
+.brand-marquee:focus-within .brand-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes brand-marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.brand-marquee-group {
+  display: flex;
+  gap: var(--marquee-gap);
+  margin: 0;
+  /* Trailing space equal to the gap keeps both halves the same width. */
+  padding: 0 var(--marquee-gap) 0 0;
+  list-style: none;
+}
+
+.brand-marquee-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.85rem;
-  min-width: 0;
-  min-height: 150px;
-  padding: 1rem;
+  gap: 0.65rem;
+  width: 172px;
+  padding: 0.75rem;
   border: 1px solid var(--border);
   border-radius: 4px;
   background: #151515;
   color: var(--text);
-  text-align: center;
   text-decoration: none;
-  transition: border-color 180ms ease;
+  transition: border-color 0.2s ease;
 }
 
-.brand-lineup-card img {
-  display: block;
+.brand-marquee-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  height: 100px;
-  padding: 0.5rem;
+  height: 80px;
+  padding: 0.45rem;
+  overflow: hidden;
   border-radius: 3px;
   background: #f4f4f4;
-  object-fit: contain;
 }
 
-.brand-lineup-card span {
+.brand-marquee-logo img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+}
+
+.brand-marquee-initials {
+  color: #151515;
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+  letter-spacing: 0.04em;
+}
+
+.brand-marquee-name {
+  max-width: 100%;
+  overflow: hidden;
   font-size: 0.85rem;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.brand-lineup-card:hover {
+.brand-marquee-item:hover {
   border-color: var(--brand);
   color: var(--text);
 }
 
-.brand-lineup-card:focus-visible {
+.brand-marquee-item:focus-visible {
   outline: 2px solid var(--brand);
-  outline-offset: 4px;
+  outline-offset: 3px;
 }
 
 @media (max-width: 575.98px) {
-  .brand-lineup-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
+  .brand-marquee {
+    --marquee-gap: 0.75rem;
   }
 
-  .brand-lineup-card {
-    padding: 0.75rem;
+  .brand-marquee-item {
+    width: 140px;
+    padding: 0.6rem;
   }
 
-  .brand-lineup-card img {
-    height: 80px;
+  .brand-marquee-logo {
+    height: 64px;
   }
 }
 
+/* No motion: show each brand once, wrapped, with no fade or loop. */
 @media (prefers-reduced-motion: reduce) {
-  .brand-lineup-card {
+  .brand-marquee {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .brand-marquee-track {
+    width: auto;
+    animation: none;
+  }
+
+  .brand-marquee-group {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .brand-marquee-group[aria-hidden="true"],
+  .brand-marquee-group .is-duplicate {
+    display: none;
+  }
+
+  .brand-marquee-item {
     transition: none;
   }
 }

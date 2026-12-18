@@ -154,7 +154,7 @@
       };
     });
 
-    hover(".brand-lineup-card", (card) => {
+    hover(".brand-marquee-item", (card) => {
       const logo = card.querySelector("img");
 
       animate(card, { y: -2 }, lift);
