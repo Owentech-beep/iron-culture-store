@@ -270,6 +270,9 @@ export async function startPayment(orderId, userId, providerName = "payfast") {
       code: error.code,
       message: error.message,
       connectionCode: error.cause?.code,
+      providerHttpStatus: error.providerHttpStatus,
+      providerCorrelationId: error.providerCorrelationId,
+      providerErrorCode: error.providerErrorCode,
     });
     // Never release stock or submit another provider request automatically:
     // a timeout can occur after Ozow has already created the request.

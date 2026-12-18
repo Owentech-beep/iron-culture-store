@@ -22,6 +22,7 @@ import newsletterRoutes from "./routes/newsletterRoutes.js";
 import { startEmailWorkerProcess } from "./services/emailWorkerProcess.js";
 import seoRoutes from "./routes/seoRoutes.js";
 import ozowNotificationRoutes from "./routes/ozowNotificationRoutes.js";
+import ozowReturnRoutes from "./routes/ozowReturnRoutes.js";
 import policyRoutes from "./routes/policyRoutes.js";
 import stitchNotificationRoutes from "./routes/stitchNotificationRoutes.js";
 
@@ -53,6 +54,8 @@ app.set("views", path.join(__dirname, "views"));
 app.use(seoRoutes);
 app.use("/payments/payfast", payfastNotificationRoutes);
 app.use("/payments/ozow", ozowNotificationRoutes);
+// Customer return from Ozow: before sessions and CSRF on purpose.
+app.use("/payments/ozow", ozowReturnRoutes);
 app.use("/payments/stitch", stitchNotificationRoutes);
 
 app.use(express.urlencoded({ extended: false, limit: "20kb" }));

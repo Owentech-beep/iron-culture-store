@@ -5,6 +5,9 @@ import {
   availableOrderStatuses,
   changeAdminOrderStatus,
   getOrderStatusHistory,
+  getAdminOrderDeletionMode,
+  deleteOrArchiveAdminOrder,
+  unarchiveAdminOrder,
 } from "../models/AdminOrder.js";
 import {
   listRecoverableSandboxAttempts,
@@ -18,6 +21,10 @@ import {
   listRecoverableLiveAttempts,
   closeVerifiedUnpaidLiveAttempt,
 } from "../models/LivePaymentRecovery.js";
+import {
+  listOzowCheckableAttempts,
+  refreshOzowPaymentForOrder,
+} from "../services/payments/ozowStatus.js";
 
 function formatMoney(cents) {
   return new Intl.NumberFormat("en-ZA", {
@@ -36,13 +43,27 @@ function formatDate(value) {
 }
 
 export async function showAdminOrders(req, res) {
-  const orders = await listAdminOrders();
+  const showArchived = req.query.archived === "1";
+  const orders = await listAdminOrders({ archived: showArchived });
+
+  const notices = {
+    deleted: "The order was permanently deleted.",
+    archived:
+      "The order was archived. Its payment and stock records were kept.",
+  };
+  const notice =
+    typeof req.query.notice === "string" &&
+    Object.hasOwn(notices, req.query.notice)
+      ? notices[req.query.notice]
+      : null;
 
   res.render("admin/orders", {
     pageTitle: "Orders | Iron Culture Admin",
     metaDescription: "Manage customer orders.",
     adminPage: "orders",
     orders,
+    showArchived,
+    notice,
     formatMoney,
     formatDate,
   });
@@ -80,6 +101,29 @@ export async function showAdminOrder(req, res) {
 
   const allowedStatuses =
     reconciliationAlerts.length > 0 ? [] : availableOrderStatuses(order);
+  const ozowCheckableAttempts = await listOzowCheckableAttempts(order.id);
+  const deletionMode = await getAdminOrderDeletionMode(order.id);
+
+  const ozowCheckMessages = {
+    completed: "Ozow confirmed the payment. The order is now marked paid.",
+    already_processed: "This payment was already confirmed.",
+    reconciled:
+      "Ozow confirmed a payment, but the order could not be updated automatically. It is listed under Payment Review Required.",
+    not_found:
+      "Ozow has no transaction for this merchant reference yet. The customer may not have paid. Leave the attempt open or check again later.",
+    not_successful:
+      "Ozow has a transaction for this reference, but it was not successful.",
+    rejected:
+      "Ozow returned a transaction that did not match this store (site or currency). Nothing was changed. Check Render logs.",
+    no_open_attempt: "There is no unresolved Ozow attempt for this order.",
+    error:
+      "Ozow could not be reached or the check failed. Nothing was changed. Try again shortly.",
+  };
+  const ozowCheckNotice =
+    typeof req.query.ozowCheck === "string" &&
+    Object.hasOwn(ozowCheckMessages, req.query.ozowCheck)
+      ? ozowCheckMessages[req.query.ozowCheck]
+      : null;
 
   res.render("admin/order-details", {
     pageTitle: "Order Details | Iron Culture Admin",
@@ -93,6 +137,9 @@ export async function showAdminOrder(req, res) {
     recoverableAttempts,
     reconciliationAlerts,
     recoverableLiveAttempts,
+    ozowCheckableAttempts,
+    ozowCheckNotice,
+    deletionMode,
   });
 }
 
@@ -368,4 +415,96 @@ export async function submitLiveRecovery(req, res) {
   }
 
   return res.redirect(303, `/admin/orders/${req.params.id}`);
+}
+
+
+export async function submitOzowStatusCheck(req, res) {
+  const validId = (value) =>
+    typeof value === "string" &&
+    /^[1-9]\d*$/.test(value) &&
+    Number(value) <= 2147483647;
+
+  if (!validId(req.params.id) || !validId(req.params.paymentId)) {
+    return res.status(400).render("error", {
+      pageTitle: "Payment Check | Iron Culture",
+      metaDescription: "The payment check could not run.",
+      activePage: "",
+      statusCode: 400,
+      message: "Invalid order or payment.",
+    });
+  }
+
+  const orderId = Number(req.params.id);
+  let outcome;
+
+  try {
+    const result = await refreshOzowPaymentForOrder(orderId, {
+      paymentId: Number(req.params.paymentId),
+      force: true,
+    });
+    outcome = result.outcome;
+  } catch (error) {
+    console.error("Admin Ozow status check failed:", {
+      orderId,
+      message: error.message,
+    });
+    outcome = "error";
+  }
+
+  return res.redirect(
+    303,
+    `/admin/orders/${orderId}?ozowCheck=${encodeURIComponent(outcome)}`,
+  );
+}
+
+function readAdminOrderId(value) {
+  return typeof value === "string" &&
+    /^[1-9]\d*$/.test(value) &&
+    Number(value) <= 2147483647
+    ? Number(value)
+    : null;
+}
+
+function renderOrderProblem(res, message, status) {
+  return res.status(status).render("error", {
+    pageTitle: "Order Not Changed | Iron Culture",
+    metaDescription: "The order could not be changed.",
+    activePage: "",
+    statusCode: status,
+    message,
+  });
+}
+
+export async function submitOrderDeletion(req, res) {
+  const orderId = readAdminOrderId(req.params.id);
+
+  if (!orderId) return renderOrderProblem(res, "Invalid order.", 400);
+
+  if (req.body.confirmation !== "DELETE") {
+    return renderOrderProblem(res, "Type DELETE exactly to confirm.", 400);
+  }
+
+  let result;
+
+  try {
+    result = await deleteOrArchiveAdminOrder(orderId, req.user.id);
+  } catch (error) {
+    if (error.publicMessage) {
+      return renderOrderProblem(res, error.publicMessage, error.status);
+    }
+
+    throw error;
+  }
+
+  return res.redirect(303, `/admin/orders?notice=${result.outcome}`);
+}
+
+export async function submitOrderUnarchive(req, res) {
+  const orderId = readAdminOrderId(req.params.id);
+
+  if (!orderId) return renderOrderProblem(res, "Invalid order.", 400);
+
+  await unarchiveAdminOrder(orderId, req.user.id);
+
+  return res.redirect(303, `/admin/orders/${orderId}`);
 }

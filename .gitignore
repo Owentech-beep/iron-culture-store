@@ -9,3 +9,5 @@ node_modules/
 .DS_Store
 coverage/
 /catalogue-export.json
+
+.env.ozow-webhook.local

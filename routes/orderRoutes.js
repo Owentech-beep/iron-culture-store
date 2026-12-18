@@ -4,6 +4,7 @@ import {
   showOrders,
   showOrder,
   acceptQuote,
+  removeOrder,
 } from "../controllers/orderController.js";
 
 const router = Router();
@@ -18,5 +19,6 @@ router.use((req, res, next) => {
 router.get("/", showOrders);
 router.get("/:id", showOrder);
 router.post("/:id/accept-delivery-quote", acceptQuote);
+router.post("/:id/remove", removeOrder);
 
 export default router;

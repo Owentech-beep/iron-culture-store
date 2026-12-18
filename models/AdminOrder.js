@@ -4,7 +4,7 @@ import {
   assertNoOpenPaymentReconciliation,
 } from "./PaymentReconciliation.js";
 
-export async function listAdminOrders() {
+export async function listAdminOrders({ archived = false } = {}) {
   const { rows } = await pool.query(
     `SELECT
        o.id,
@@ -15,14 +15,214 @@ export async function listAdminOrders() {
        o.total_cents,
        o.is_demo,
        o.created_at,
+       o.customer_hidden_at,
+       o.admin_archived_at,
        u.name AS customer_name
      FROM orders o
      JOIN users u ON u.id = o.user_id
+     WHERE (o.admin_archived_at IS NOT NULL) = $1
      ORDER BY o.created_at DESC, o.id DESC
      LIMIT 50`,
+    [archived],
   );
 
   return rows;
+}
+
+// An order may be erased only if no money ever moved for it: never paid,
+// no payment that is still open or that succeeded or was refunded, no
+// provider transaction, no active stock reservation, no payment review
+// and no recorded stock cost. Everything else is archived instead.
+// Expects the order aliased as "o".
+const PERMANENTLY_DELETABLE_SQL = `(
+  o.payment_status = 'unpaid'
+  AND o.stock_deducted_at IS NULL
+  AND o.status IN ('pending', 'cancelled')
+  AND NOT EXISTS (
+    SELECT 1 FROM payments p
+    WHERE p.order_id = o.id
+      AND (
+        p.status IN ('created', 'pending', 'succeeded', 'refunded')
+        OR p.provider_payment_id IS NOT NULL
+      )
+  )
+  AND NOT EXISTS (
+    SELECT 1
+    FROM stock_reservations r
+    JOIN payments p ON p.id = r.payment_id
+    WHERE p.order_id = o.id AND r.status = 'active'
+  )
+  AND NOT EXISTS (
+    SELECT 1
+    FROM payment_reconciliation_alerts a
+    JOIN payments p ON p.id = a.payment_id
+    WHERE p.order_id = o.id
+  )
+  AND NOT EXISTS (
+    SELECT 1
+    FROM stock_cost_allocations c
+    JOIN order_items i ON i.id = c.order_item_id
+    WHERE i.order_id = o.id
+  )
+)`;
+
+export async function getAdminOrderDeletionMode(orderId, db = pool) {
+  const { rows } = await db.query(
+    `SELECT ${PERMANENTLY_DELETABLE_SQL} AS deletable
+     FROM orders o
+     WHERE o.id = $1`,
+    [orderId],
+  );
+
+  if (!rows[0]) return null;
+
+  return rows[0].deletable ? "delete" : "archive";
+}
+
+function orderRejection(message, status = 409) {
+  const error = new Error(message);
+  error.status = status;
+  error.publicMessage = message;
+  return error;
+}
+
+// Permanently deletes an order no money moved for; archives any other.
+export async function deleteOrArchiveAdminOrder(orderId, adminId) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    await client.query("SET LOCAL lock_timeout = '5s'");
+
+    // Established lock order: order -> payments -> reservations.
+    const { rows: orders } = await client.query(
+      `SELECT id, status, admin_archived_at
+       FROM orders
+       WHERE id = $1
+       FOR UPDATE`,
+      [orderId],
+    );
+
+    const order = orders[0];
+
+    if (!order) {
+      throw orderRejection("This order no longer exists.", 404);
+    }
+
+    const { rows: payments } = await client.query(
+      `SELECT id
+       FROM payments
+       WHERE order_id = $1
+       ORDER BY id
+       FOR UPDATE`,
+      [orderId],
+    );
+
+    const paymentIds = payments.map((payment) => payment.id);
+
+    if (paymentIds.length) {
+      await client.query(
+        `SELECT id
+         FROM stock_reservations
+         WHERE payment_id = ANY($1::INTEGER[])
+         ORDER BY id
+         FOR UPDATE`,
+        [paymentIds],
+      );
+    }
+
+    const mode = await getAdminOrderDeletionMode(orderId, client);
+
+    if (mode === "delete") {
+      if (paymentIds.length) {
+        // Only released reservations can remain here.
+        await client.query(
+          `DELETE FROM stock_reservations
+           WHERE payment_id = ANY($1::INTEGER[])`,
+          [paymentIds],
+        );
+      }
+
+      await client.query("DELETE FROM email_outbox WHERE order_id = $1", [
+        orderId,
+      ]);
+      await client.query("DELETE FROM payments WHERE order_id = $1", [
+        orderId,
+      ]);
+      // order_items and order_status_history cascade.
+      await client.query("DELETE FROM orders WHERE id = $1", [orderId]);
+
+      await client.query("COMMIT");
+      return { outcome: "deleted" };
+    }
+
+    if (order.admin_archived_at) {
+      await client.query("COMMIT");
+      return { outcome: "archived" };
+    }
+
+    await client.query(
+      `UPDATE orders
+       SET admin_archived_at = NOW()
+       WHERE id = $1`,
+      [orderId],
+    );
+
+    await client.query(
+      `INSERT INTO order_status_history (
+         order_id, previous_status, new_status, changed_by, note
+       )
+       VALUES ($1, $2, $2, $3, $4)`,
+      [
+        orderId,
+        order.status,
+        adminId,
+        "Order archived by admin. Payment and stock records were kept.",
+      ],
+    );
+
+    await client.query("COMMIT");
+    return { outcome: "archived" };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function unarchiveAdminOrder(orderId, adminId) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const { rows } = await client.query(
+      `UPDATE orders
+       SET admin_archived_at = NULL
+       WHERE id = $1 AND admin_archived_at IS NOT NULL
+       RETURNING status`,
+      [orderId],
+    );
+
+    if (rows[0]) {
+      await client.query(
+        `INSERT INTO order_status_history (
+           order_id, previous_status, new_status, changed_by, note
+         )
+         VALUES ($1, $2, $2, $3, 'Order restored from the archive by admin.')`,
+        [orderId, rows[0].status, adminId],
+      );
+    }
+
+    await client.query("COMMIT");
+    return rows.length === 1;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function findAdminOrder(id) {
