@@ -25,6 +25,11 @@ import ozowNotificationRoutes from "./routes/ozowNotificationRoutes.js";
 import ozowReturnRoutes from "./routes/ozowReturnRoutes.js";
 import policyRoutes from "./routes/policyRoutes.js";
 import stitchNotificationRoutes from "./routes/stitchNotificationRoutes.js";
+import {
+  allowCrossOriginImages,
+  cspNonce,
+  securityHeaders,
+} from "./middleware/securityHeaders.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -41,6 +46,8 @@ if (process.env.NODE_ENV === "production") {
 const port = Number(process.env.PORT || 3000);
 
 app.disable("x-powered-by");
+app.use(cspNonce);
+app.use(securityHeaders);
 // Lightweight process health check.
 // Runs before sessions, authentication and database-backed middleware.
 app.get("/healthz", (req, res) => {
@@ -61,6 +68,7 @@ app.use("/payments/stitch", stitchNotificationRoutes);
 app.use(express.urlencoded({ extended: false, limit: "20kb" }));
 app.use(express.json({ limit: "20kb" }));
 
+app.use("/images", allowCrossOriginImages);
 app.use(express.static(path.join(__dirname, "public")));
 
 // Expose only the required frontend distribution folders.

@@ -11,3 +11,7 @@ coverage/
 /catalogue-export.json
 
 .env.ozow-webhook.local
+
+# Local scratch notes (untracked working context, never committed)
+/*-context.txt
+/delivery-quote-references.txt
